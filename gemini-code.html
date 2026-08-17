@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0D5C75">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>FloraExpress KZ — Цветы с доставкой</title>
+  
+  <!-- PWA Web App Manifest -->
+  <link rel="manifest" href="data:application/manifest+json;utf8,{\"name\":\"FloraExpress\",\"short_name\":\"FloraExpress\",\"start_url\":\".\",\"display\":\"standalone\",\"background_color\":\"#F8F9FA\",\"theme_color\":\"#0D5C75\"}">
+
+  <style>
+    :root {
+      --primary: #0D5C75;
+      --accent: #E07A5F;
+      --bg: #F8F9FA;
+      --surface: #FFFFFF;
+      --text: #1A202C;
+      --text-muted: #718096;
+      --border: #E2E8F0;
+      --radius-card: 16px;
+      --radius-btn: 24px;
+      --shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 40px; overflow-x: hidden; }
+    button { cursor: pointer; border: none; outline: none; background: none; }
+    .container { width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+
+    /* Шапка */
+    .header { position: sticky; top: 0; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); z-index: 100; padding: 14px 0; padding-top: max(14px, env(safe-area-inset-top)); }
+    .header__inner { display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 20px; font-weight: 800; color: var(--primary); text-decoration: none; }
+    .logo span { color: var(--accent); }
+    .user-pill { font-size: 13px; background: #EBF8FF; color: var(--primary); padding: 6px 14px; border-radius: 20px; font-weight: 600; }
+    .cart-btn { background: var(--primary); color: white; padding: 8px 16px; border-radius: var(--radius-btn); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+
+    /* Hero / Главная */
+    .hero { padding: 20px 0 16px; }
+    .hero__card { background: linear-gradient(135deg, var(--primary) 0%, #052C38 100%); color: white; border-radius: var(--radius-card); padding: 32px 20px; text-align: center; box-shadow: var(--shadow); }
+    .hero__title { font-size: 24px; font-weight: 800; margin-bottom: 8px; line-height: 1.2; }
+    .hero__subtitle { font-size: 14px; opacity: 0.9; margin-bottom: 20px; }
+    .hero__btn { background: var(--accent); color: white; padding: 12px 28px; border-radius: var(--radius-btn); font-weight: 700; font-size: 15px; display: inline-block; text-decoration: none; }
+
+    /* Каталог */
+    .catalog { margin-top: 24px; }
+    .section-title { font-size: 20px; font-weight: 700; margin-bottom: 16px; }
+    .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter-chip { white-space: nowrap; padding: 8px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+    .filter-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    
+    /* Карточка товара */
+    .product-card { background: var(--surface); border-radius: var(--radius-card); overflow: hidden; border: 1px solid var(--border); display: flex; flex-direction: column; }
+    .product-card__img-wrap { position: relative; width: 100%; padding-top: 100%; background: #edf2f7; cursor: pointer; }
+    .product-card__img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+    .product-card__content { padding: 12px; display: flex; flex-direction: column; flex-grow: 1; }
+    .product-card__title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .product-card__price { font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 10px; }
+    .product-card__btn { margin-top: auto; width: 100%; background: var(--bg); border: 1px solid var(--primary); color: var(--primary); padding: 8px 0; border-radius: var(--radius-btn); font-size: 13px; font-weight: 600; }
+    .product-card__btn:active { background: var(--primary); color: white; }
+
+    /* Отзывы */
+    .reviews-section { margin-top: 36px; background: var(--surface); padding: 20px; border-radius: var(--radius-card); border: 1px solid var(--border); }
+    .reviews-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+    .review-item { background: var(--bg); padding: 12px; border-radius: 12px; font-size: 13px; }
+    .review-item__author { font-weight: 700; color: var(--primary); margin-bottom: 2px; }
+
+    /* Drawer / Оформление заказа */
+    .drawer { position: fixed; inset: 0; z-index: 1000; visibility: hidden; opacity: 0; transition: all 0.3s ease; }
+    .drawer.open { visibility: visible; opacity: 1; }
+    .drawer__overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(4px); }
+    .drawer__content { position: absolute; bottom: 0; left: 0; right: 0; background: var(--surface); border-radius: 24px 24px 0 0; padding: 20px 16px max(32px, env(safe-area-inset-bottom)); max-height: 85vh; overflow-y: auto; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+    .drawer.open .drawer__content { transform: translateY(0); }
+    .drawer__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .drawer__title { font-size: 18px; font-weight: 700; }
+    .drawer__close { font-size: 24px; color: var(--text-muted); }
+
+    /* Элементы управления в корзине */
+    .cart-items-list { max-height: 180px; overflow-y: auto; margin-bottom: 12px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .cart-item__controls { display: flex; align-items: center; gap: 8px; }
+    .qty-btn { width: 28px; height: 28px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; font-weight: bold; }
+    .delivery-options, .send-options { display: flex; gap: 8px; margin-bottom: 12px; }
+    .delivery-option, .send-option { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; text-align: center; font-size: 12px; cursor: pointer; }
+    .delivery-option.active, .send-option.active { border-color: var(--primary); background: #EBF8FF; font-weight: 600; color: var(--primary); }
+    .order-summary { background: var(--bg); padding: 12px; border-radius: 12px; margin-bottom: 16px; font-size: 13px; }
+    .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .summary-row.total { font-weight: 700; font-size: 16px; color: var(--primary); border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; }
+
+    /* Формы ввода */
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    .form-control { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--bg); outline: none; }
+    .form-control:focus { border-color: var(--primary); background: #fff; }
+    .submit-btn { width: 100%; height: 48px; background: var(--accent); color: white; border-radius: var(--radius-btn); font-size: 15px; font-weight: 700; }
+
+    @media (min-width: 768px) {
+      .products-grid { grid-template-columns: repeat(4, 1fr); gap: 20px; }
+      .drawer__content { max-width: 480px; left: 50%; transform: translate(-50%, 100%); border-radius: 24px; bottom: 30px; }
+      .drawer.open .drawer__content { transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ШАПКА -->
+  <header class="header">
+    <div class="container header__inner">
+      <a href="#" class="logo">Flora<span>Express</span></a>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <div id="userPill" class="user-pill" style="display:none;"></div>
+        <button class="cart-btn" onclick="openCartDrawer()">
+          <span>Корзина</span> <span id="cartBadge">(0)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ГЛАВНАЯ СТРАНИЦА -->
+    <section class="hero">
+      <div class="hero__card">
+        <h1 class="hero__title">Свежие цветы в Алматы и Астане</h1>
+        <p class="hero__subtitle">Быстрая доставка за 60 минут без сложной регистрации</p>
+        <a href="#catalog" class="hero__btn">Выбрать букет</a>
+      </div>
+    </section>
+
+    <!-- КАТАЛОГ -->
+    <section class="catalog" id="catalog">
+      <h2 class="section-title">Каталог букетов</h2>
+      <div class="filters">
+        <button class="filter-chip active" onclick="filterProducts('all', this)">Все</button>
+        <button class="filter-chip" onclick="filterProducts('roses', this)">Розы</button>
+        <button class="filter-chip" onclick="filterProducts('peonies', this)">Пионы</button>
+        <button class="filter-chip" onclick="filterProducts('mix', this)">Сборные</button>
+      </div>
+      <div class="products-grid" id="productsGrid"></div>
+    </section>
+
+    <!-- ОТЗЫВЫ -->
+    <section class="reviews-section">
+      <h2 class="section-title">Отзывы клиентов</h2>
+      <div class="reviews-list" id="reviewsList">
+        <div class="review-item">
+          <div class="review-item__author">Айгерим (Алматы)</div>
+          <div>Очень свежие розы, доставили за 45 минут! Спасибо за сервис.</div>
+        </div>
+      </div>
+      
+      <form onsubmit="addReview(event)">
+        <div class="form-group">
+          <input type="text" id="reviewAuthor" class="form-control" placeholder="Ваше имя" required>
+        </div>
+        <div class="form-group">
+          <textarea id="reviewText" class="form-control" style="height:70px; padding:8px 12px;" placeholder="Оставьте отзыв..." required></textarea>
+        </div>
+        <button type="submit" class="submit-btn" style="height:40px; font-size:13px;">Отправить отзыв</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- КАРТОЧКА ТОВАРА -->
+  <div class="drawer" id="productDrawer">
+    <div class="drawer__overlay" onclick="closeDrawer('productDrawer')"></div>
+    <div class="drawer__content">
+      <div class="drawer__header">
+        <span class="drawer__title">Детали букета</span>
+        <button class="drawer__close" onclick="closeDrawer('productDrawer')">&times;</button>
+      </div>
+      <div id="productDetailContent"></div>
+    </div>
+  </div>
+
+  <!-- КОРЗИНА И ОФОРМЛЕНИЕ -->
+  <div class="drawer" id="cartDrawer">
+    <div class="drawer__overlay" onclick="closeDrawer('cartDrawer')"></div>
+    <div class="drawer__content">
+      <div class="drawer__header">
+        <span class="drawer__title">Ваш заказ</span>
+        <button class="drawer__close" onclick="closeDrawer('cartDrawer')">&times;</button>
+      </div>
+
+      <div class="cart-items-list" id="cartItemsList"></div>
+
+      <div class="form-group" id="deliverySection" style="display:none;">
+        <label>Способ доставки</label>
+        <div class="delivery-options">
+          <div class="delivery-option active" id="deliveryCourier" onclick="setDeliveryType('courier', 1500)">Курьер (+1 500 ₸)</div>
+          <div class="delivery-option" id="deliveryPickup" onclick="setDeliveryType('pickup', 0)">Самовывоз (0 ₸)</div>
+        </div>
+      </div>
+
+      <div class="order-summary" id="orderSummary" style="display:none;">
+        <div class="summary-row"><span>Сумма:</span><span id="subtotalPrice">0 ₸</span></div>
+        <div class="summary-row"><span>Доставка:</span><span id="deliveryPrice">1 500 ₸</span></div>
+        <div class="summary-row total"><span>Итого:</span><span id="totalPrice">0 ₸</span></div>
+      </div>
+
+      <form id="checkoutForm" onsubmit="processOrder(event)" style="display:none;">
+        <div class="form-group">
+          <label>Куда отправляем заказ?</label>
+          <div class="send-options">
+            <div class="send-option active" id="sendTg" onclick="setSendChannel('telegram')">Telegram Bot</div>
+            <div class="send-option" id="sendWa" onclick="setSendChannel('whatsapp')">WhatsApp</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Город доставки *</label>
+          <select id="userCity" class="form-control" required>
+            <option value="Алматы">Алматы</option>
+            <option value="Астана">Астана</option>
+            <option value="Шымкент">Шымкент</option>
+            <option value="Караганда">Караганда</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Номер телефона (для входа и связи) *</label>
+          <input type="tel" id="userPhone" class="form-control" placeholder="+7 (708) 000-00-00" required oninput="checkAuth(this.value)">
+        </div>
+
+        <div id="authCodeContainer" class="form-group" style="display:none;">
+          <label style="color:var(--primary);">Код из SMS (любые 4 цифры):</label>
+          <input type="text" id="authCode" class="form-control" maxlength="4" placeholder="1234">
+        </div>
+
+        <div class="form-group" id="addressGroup">
+          <label>Адрес доставки *</label>
+          <input type="text" id="deliveryAddress" class="form-control" placeholder="Улица, дом, квартира">
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitOrderBtn">Оформить заказ в Telegram</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // НАСТРОЙКИ (Заполните для вашей компании)
+    const TELEGRAM_BOT_TOKEN = "ВАШ_BOT_TOKEN";
+    const TELEGRAM_CHAT_ID = "ВАШ_CHAT_ID";
+    const WHATSAPP_PHONE = "77080000000";
+
+    const products = [
+      { id: 1, title: "Букет «Нежность»", category: "mix", price: 18500, image: "https://images.unsplash.com/photo-1563241527-3004b7be0ffd?auto=format&fit=crop&w=600&q=80" },
+      { id: 2, title: "Красные розы (15 шт)", category: "roses", price: 22000, image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80" },
+      { id: 3, title: "Розовые пионы", category: "peonies", price: 31000, image: "https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=600&q=80" },
+      { id: 4, title: "Авторский микс «Закат»", category: "mix", price: 24500, image: "https://images.unsplash.com/photo-1561181286-d3fee7d55364?auto=format&fit=crop&w=600&q=80" }
+    ];
+
+    let cart = JSON.parse(localStorage.getItem('flora_cart') || '[]');
+    let deliveryCost = 1500;
+    let deliveryType = "courier";
+    let sendChannel = "telegram";
+
+    function saveCart() { localStorage.setItem('flora_cart', JSON.stringify(cart)); }
+
+    function renderProducts(items) {
+      document.getElementById('productsGrid').innerHTML = items.map(p => `
+        <article class="product-card">
+          <div class="product-card__img-wrap" onclick="openProductModal(${p.id})">
+            <img src="${p.image}" alt="${p.title}" class="product-card__img" loading="lazy">
+          </div>
+          <div class="product-card__content">
+            <h3 class="product-card__title">${p.title}</h3>
+            <div class="product-card__price">${p.price.toLocaleString()} ₸</div>
+            <button class="product-card__btn" onclick="addToCart(${p.id})">В корзину</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function filterProducts(category, btn) {
+      document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderProducts(category === 'all' ? products : products.filter(p => p.category === category));
+    }
+
+    function openProductModal(id) {
+      const p = products.find(item => item.id === id);
+      document.getElementById('productDetailContent').innerHTML = `
+        <img src="${p.image}" style="width:100%; height:200px; object-fit:cover; border-radius:12px; margin-bottom:12px;">
+        <h3 style="font-size:18px; margin-bottom:4px;">${p.title}</h3>
+        <div style="font-size:20px; font-weight:700; color:var(--primary); margin-bottom:12px;">${p.price.toLocaleString()} ₸</div>
+        <button class="submit-btn" onclick="addToCart(${p.id}); closeDrawer('productDrawer');">Добавить в корзину</button>
+      `;
+      openDrawer('productDrawer');
+    }
+
+    function addToCart(id) {
+      const product = products.find(p => p.id === id);
+      const existing = cart.find(item => item.id === id);
+      if (existing) existing.quantity += 1;
+      else cart.push({ ...product, quantity: 1 });
+      saveCart();
+      updateCartUI();
+      openCartDrawer();
+    }
+
+    function changeQuantity(id, delta) {
+      const item = cart.find(i => i.id === id);
+      if (item) {
+        item.quantity += delta;
+        if (item.quantity <= 0) cart = cart.filter(i => i.id !== id);
+      }
+      saveCart();
+      updateCartUI();
+    }
+
+    function setDeliveryType(type, cost) {
+      deliveryType = type;
+      deliveryCost = cost;
+      document.getElementById('deliveryCourier').classList.toggle('active', type === 'courier');
+      document.getElementById('deliveryPickup').classList.toggle('active', type === 'pickup');
+      document.getElementById('addressGroup').style.display = type === 'pickup' ? 'none' : 'block';
+      updateCartUI();
+    }
+
+    function setSendChannel(channel) {
+      sendChannel = channel;
+      document.getElementById('sendTg').classList.toggle('active', channel === 'telegram');
+      document.getElementById('sendWa').classList.toggle('active', channel === 'whatsapp');
+      document.getElementById('submitOrderBtn').innerText = channel === 'telegram' ? 'Оформить заказ в Telegram' : 'Отправить заказ в WhatsApp';
+    }
+
+    function updateCartUI() {
+      const totalItemsCount = cart.reduce((sum, i) => sum + i.quantity, 0);
+      document.getElementById('cartBadge').innerText = `(${totalItemsCount})`;
+
+      if (cart.length === 0) {
+        document.getElementById('cartItemsList').innerHTML = `<p style="text-align:center; color:var(--text-muted); padding: 20px;">Корзина пуста</p>`;
+        document.getElementById('deliverySection').style.display = 'none';
+        document.getElementById('orderSummary').style.display = 'none';
+        document.getElementById('checkoutForm').style.display = 'none';
+        return;
+      }
+
+      document.getElementById('deliverySection').style.display = 'block';
+      document.getElementById('orderSummary').style.display = 'block';
+      document.getElementById('checkoutForm').style.display = 'block';
+
+      document.getElementById('cartItemsList').innerHTML = cart.map(i => `
+        <div class="cart-item">
+          <div>
+            <div class="cart-item__title">${i.title}</div>
+            <div style="color:var(--text-muted); font-size:12px;">${i.price.toLocaleString()} ₸</div>
+          </div>
+          <div class="cart-item__controls">
+            <button class="qty-btn" onclick="changeQuantity(${i.id}, -1)">-</button>
+            <span>${i.quantity}</span>
+            <button class="qty-btn" onclick="changeQuantity(${i.id}, 1)">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      const subtotal = cart.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+      document.getElementById('subtotalPrice').innerText = subtotal.toLocaleString() + ' ₸';
+      document.getElementById('deliveryPrice').innerText = deliveryCost === 0 ? 'Бесплатно' : deliveryCost.toLocaleString() + ' ₸';
+      document.getElementById('totalPrice').innerText = (subtotal + deliveryCost).toLocaleString() + ' ₸';
+    }
+
+    function checkAuth(val) {
+      document.getElementById('authCodeContainer').style.display = val.length >= 10 ? 'block' : 'none';
+    }
+
+    function addReview(e) {
+      e.preventDefault();
+      const author = document.getElementById('reviewAuthor').value;
+      const text = document.getElementById('reviewText').value;
+      
+      const newReview = document.createElement('div');
+      newReview.className = 'review-item';
+      newReview.innerHTML = `<div class="review-item__author">${author}</div><div>${text}</div>`;
+      
+      document.getElementById('reviewsList').appendChild(newReview);
+      document.getElementById('reviewAuthor').value = '';
+      document.getElementById('reviewText').value = '';
+    }
+
+    function openDrawer(id) { document.getElementById(id).classList.add('open'); }
+    function closeDrawer(id) { document.getElementById(id).classList.remove('open'); }
+    function openCartDrawer() { openDrawer('cartDrawer'); }
+
+    async function processOrder(e) {
+      e.preventDefault();
+      const phone = document.getElementById('userPhone').value;
+      const city = document.getElementById('userCity').value;
+      const address = deliveryType === 'courier' ? document.getElementById('deliveryAddress').value : 'Самовывоз';
+
+      if (deliveryType === 'courier' && !address) {
+        alert('Пожалуйста, укажите адрес доставки!');
+        return;
+      }
+
+      const subtotal = cart.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+      const total = subtotal + deliveryCost;
+
+      let itemsText = cart.map(i => `• ${i.title} (${i.quantity} шт.) — ${(i.price * i.quantity).toLocaleString()} ₸`).join('\n');
+      
+      let message = `💐 *НОВЫЙ ЗАКАЗ: FloraExpress*\n\n`;
+      message += `📱 *Телефон:* ${phone}\n`;
+      message += `🏙 *Город:* ${city}\n`;
+      message += `🚚 *Тип:* ${deliveryType === 'courier' ? 'Курьер' : 'Самовывоз'}\n`;
+      message += `📍 *Адрес:* ${address}\n\n`;
+      message += `🛒 *Состав заказа:*\n${itemsText}\n\n`;
+      message += `💵 *Сумма товаров:* ${subtotal.toLocaleString()} ₸\n`;
+      message += `🚛 *Доставка:* ${deliveryCost.toLocaleString()} ₸\n`;
+      message += `💰 *Итого к оплате:* ${total.toLocaleString()} ₸`;
+
+      document.getElementById('userPill').style.display = 'inline-block';
+      document.getElementById('userPill').innerText = `👤 ${phone}`;
+
+      if (sendChannel === 'telegram') {
+        if (TELEGRAM_BOT_TOKEN === "ВАШ_BOT_TOKEN") {
+          alert('Заказ сформирован!\n\n' + message);
+        } else {
+          try {
+            await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: message, parse_mode: 'Markdown' })
+            });
+            alert('Заказ отправлен!');
+          } catch (err) {
+            alert('Ошибка сети при отправке в Telegram.');
+          }
+        }
+      } else if (sendChannel === 'whatsapp') {
+        const encodedText = encodeURIComponent(message.replace(/\*/g, ''));
+        window.open(`https://wa.me/${WHATSAPP_PHONE}?text=${encodedText}`, '_blank');
+      }
+
+      cart = [];
+      saveCart();
+      updateCartUI();
+      closeDrawer('cartDrawer');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderProducts(products);
+      updateCartUI();
+    });
+  </script>
+</body>
+</html>
